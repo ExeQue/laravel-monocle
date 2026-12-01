@@ -215,6 +215,12 @@ describe(HttpClientLens::class, function (): void {
             ->and($row['failed'])->toBeFalse();
     });
 
+    it('leaves a recorded response body where the caller can still read it', function (): void {
+        $response = Http::get('https://api.example.com/orders');
+
+        expect($response->toPsrResponse()->getBody()->getContents())->toBe('{"ok":true}');
+    });
+
     it('formats the payload of an outgoing call with the capture for its response', function (): void {
         Http::fake(['graph.example.com/*' => Http::response(['data' => ['login' => true]], 200)]);
         $lens = app(HttpClientLens::class);

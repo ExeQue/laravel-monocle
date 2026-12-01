@@ -204,9 +204,14 @@ final class HttpClientLens implements Advises, Configurable, Lens, Presentable, 
         $stats = $response->handlerStats();
 
         // A streamed body (['stream' => true]) cannot be rewound: reading it would leave nothing for the caller.
-        $body = $response->toPsrResponse()->getBody()->isSeekable()
-            ? $this->eyepiece->outside(fn (): string => $response->body())
-            : null;
+        $stream = $response->toPsrResponse()->getBody();
+        $body = null;
+
+        if ($stream->isSeekable()) {
+            $position = $stream->tell();
+            $body = $this->eyepiece->outside(fn (): string => $response->body());
+            $stream->seek($position);
+        }
         $formatted = $body === null ? ['response_capture' => null] : $this->format($event->request, $response, $body);
         $capture = $formatted['response_capture'];
 
